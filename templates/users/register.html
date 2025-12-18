@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 0 auto;">
+    <h1 style="margin-bottom: 1.5rem; color: #14b8a6;">Create Account</h1>
+
+    <form id="registerForm">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required pattern="[a-zA-Z0-9_]+"
+            title="Username can only contain letters, numbers, and underscores (no spaces or special characters)">
+        <small style="color: #64748b; font-size: 0.875rem; margin-top: -0.5rem; display: block;">Only letters, numbers,
+            and underscores allowed</small>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="8">
+
+        <label for="age">Age</label>
+        <input type="number" id="age" name="age" required min="18">
+
+        <label for="first_name">First Name (Optional)</label>
+        <input type="text" id="first_name" name="first_name">
+
+        <label for="last_name">Last Name (Optional)</label>
+        <input type="text" id="last_name" name="last_name">
+
+        <label for="bio">Bio (Optional)</label>
+        <textarea id="bio" name="bio" rows="3"></textarea>
+
+        <button type="submit" class="btn" style="margin-top: 1.5rem; width: 100%;">Register</button>
+    </form>
+
+    <div id="message"></div>
+
+    <p style="margin-top: 1rem; text-align: center;">
+        Already have an account? <a href="/login/" style="color: #14b8a6;">Login here</a>
+    </p>
+</div>
+
+<script>
+    // Add real-time username validation and prevent spaces entirely
+    document.getElementById('username').addEventListener('input', (e) => {
+        let username = e.target.value;
+        const usernameRegex = /^[a-zA-Z0-9_]+$/;
+
+        // Strip all whitespace so spaces can never remain in the field
+        const cleanedUsername = username.replace(/\s+/g, '');
+        if (cleanedUsername !== username) {
+            username = cleanedUsername;
+            e.target.value = cleanedUsername;
+        }
+
+        if (username && !usernameRegex.test(username)) {
+            e.target.setCustomValidity('Username can only contain letters, numbers, and underscores (no spaces or special characters)');
+        } else {
+            e.target.setCustomValidity('');
+        }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        let username = document.getElementById('username').value;
+        const usernameRegex = /^[a-zA-Z0-9_]+$/;
+
+        // Strip any whitespace before validating / submitting
+        username = username.replace(/\s+/g, '');
+        document.getElementById('username').value = username;
+
+        // Validate username format
+        if (!usernameRegex.test(username)) {
+            document.getElementById('message').innerHTML = '<p class="error">Username can only contain letters, numbers, and underscores (no spaces or special characters)</p>';
+            return;
+        }
+
+        const formData = {
+            username: username,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+            age: parseInt(document.getElementById('age').value),
+            first_name: document.getElementById('first_name').value,
+            last_name: document.getElementById('last_name').value,
+            bio: document.getElementById('bio').value
+        };
+
+        try {
+            const response = await fetch('/api/users/register/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+            const messageDiv = document.getElementById('message');
+
+            if (response.ok) {
+                localStorage.setItem('access_token', data.tokens.access);
+                localStorage.setItem('refresh_token', data.tokens.refresh);
+                messageDiv.innerHTML = '<p class="success">Registration successful! Redirecting...</p>';
+                setTimeout(() => window.location.href = '/profile/', 1500);
+            } else {
+                messageDiv.innerHTML = '<p class="error">' + JSON.stringify(data) + '</p>';
+            }
+        } catch (error) {
+            document.getElementById('message').innerHTML = '<p class="error">An error occurred</p>';
+        }
+    });
+</script>
+{% endblock %}

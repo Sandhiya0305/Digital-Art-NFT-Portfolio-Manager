@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block title %}Place Bid - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <h1 style="color: #14b8a6; margin-bottom: 1.5rem;">💰 Place Your Bid</h1>
+
+    <div id="artworkPreview" style="margin-bottom: 2rem;">
+        <p>Loading artwork...</p>
+    </div>
+
+    <form id="bidForm" style="display: none;">
+        <div class="form-section">
+            <h3 style="color: #14b8a6; margin-bottom: 1rem;">Bid Details</h3>
+
+            <div class="form-group">
+                <label for="bid_amount">Your Bid Amount (USD) *</label>
+                <input type="number" id="bid_amount" name="bid_amount" step="0.01" min="0" required
+                    placeholder="Enter your bid amount">
+                <small id="bidHint" style="color: #94a3b8; display: block; margin-top: 0.5rem;"></small>
+            </div>
+
+            <div class="info-box"
+                style="background: rgba(20, 184, 166, 0.1); padding: 1rem; border-radius: 8px; border: 1px solid rgba(20, 184, 166, 0.3); margin-top: 1rem;">
+                <h4 style="color: #14b8a6; margin: 0 0 0.5rem 0;">💡 Bidding Guidelines</h4>
+                <ul style="color: #cbd5e1; margin: 0; padding-left: 1.5rem;">
+                    <li>Your bid must be higher than the current bid</li>
+                    <li>Once placed, bids cannot be withdrawn</li>
+                    <li>The artwork owner will review all bids</li>
+                    <li>You'll be notified if your bid is accepted</li>
+                </ul>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn"
+                style="flex: 1; background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);">
+                🚀 Place Bid
+            </button>
+            <button type="button" onclick="goBack()" class="btn" style="flex: 1; background: #64748b;">
+                Cancel
+            </button>
+        </div>
+    </form>
+
+    <div id="errorMessage" class="error" style="display: none; margin-top: 1rem;"></div>
+    <div id="successMessage" class="success" style="display: none; margin-top: 1rem;"></div>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const artworkId = urlParams.get('artwork_id') || '{{ artwork_id }}';
+    let artworkData = null;
+
+    async function loadArtwork() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            showError('You must be logged in to place a bid');
+            setTimeout(() => window.location.href = '/login/', 2000);
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/artworks/${artworkId}/`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                artworkData = await response.json();
+
+                // Check if user is the owner
+                const userId = localStorage.getItem('user_id');
+                if (artworkData.owner === userId) {
+                    showError('You cannot bid on your own artwork');
+                    setTimeout(() => window.location.href = '/marketplace/', 2000);
+                    return;
+                }
+
+                // Check if artwork is available
+                if (!artworkData.is_published) {
+                    showError('This artwork is not published to the marketplace');
+                    setTimeout(() => window.location.href = '/marketplace/', 2000);
+                    return;
+                }
+
+                if (artworkData.status !== 'available') {
+                    showError('This artwork is no longer available for bidding');
+                    setTimeout(() => window.location.href = '/marketplace/', 2000);
+                    return;
+                }
+
+                displayArtworkPreview(artworkData);
+                document.getElementById('bidForm').style.display = 'block';
+            } else {
+                showError('Artwork not found');
+                setTimeout(() => window.location.href = '/marketplace/', 2000);
+            }
+        } catch (error) {
+            console.error('Error loading artwork:', error);
+            showError('Error loading artwork');
+        }
+    }
+
+    function displayArtworkPreview(artwork) {
+        const thumbnail = artwork.images[0]?.thumbnail_url || artwork.images[0]?.original_url || '';
+        const currentBid = artwork.current_bid || 0;
+        const minBid = currentBid + 0.01;
+
+        const previewHtml = `
+            <div style="background: rgba(30, 41, 59, 0.8); border-radius: 12px; padding: 1.5rem; border: 1px solid rgba(20, 184, 166, 0.2);">
+                <h3 style="color: #14b8a6; margin-bottom: 1rem;">Artwork Details</h3>
+                <div style="display: flex; gap: 1.5rem; align-items: start;">
+                    <img src="${thumbnail}" alt="${artwork.title}" 
+                         style="width: 200px; height: 200px; object-fit: cover; border-radius: 8px;">
+                    <div style="flex: 1;">
+                        <h2 style="color: #e2e8f0; margin: 0 0 0.5rem 0;">${artwork.title}</h2>
+                        <p style="color: #94a3b8; margin-bottom: 1rem;">by <span style="color: #14b8a6; font-weight: 600;">${artwork.creator_username}</span></p>
+                        ${artwork.description ? `<p style="color: #cbd5e1; margin-bottom: 1rem;">${artwork.description}</p>` : ''}
+                        
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1rem;">
+                            <div style="background: rgba(15, 23, 42, 0.8); padding: 1rem; border-radius: 8px;">
+                                <div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.25rem;">Current Bid</div>
+                                <div style="color: #14b8a6; font-size: 1.5rem; font-weight: bold;">$${currentBid.toFixed(2)}</div>
+                            </div>
+                            <div style="background: rgba(15, 23, 42, 0.8); padding: 1rem; border-radius: 8px;">
+                                <div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.25rem;">Minimum Bid</div>
+                                <div style="color: #cbd5e1; font-size: 1.3rem; font-weight: 600;">$${minBid.toFixed(2)}</div>
+                            </div>
+                        </div>
+                        
+                        ${artwork.bid_history && artwork.bid_history.length > 0 ? `
+                            <div style="margin-top: 1rem;">
+                                <div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.5rem;">
+                                    📊 ${artwork.bid_history.length} bid${artwork.bid_history.length > 1 ? 's' : ''} placed
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('artworkPreview').innerHTML = previewHtml;
+
+        // Update form hints
+        const bidHint = document.getElementById('bidHint');
+        const bidInput = document.getElementById('bid_amount');
+        bidHint.textContent = `Your bid must be greater than $${currentBid.toFixed(2)}`;
+        bidInput.min = minBid;
+        bidInput.placeholder = `Minimum: $${minBid.toFixed(2)}`;
+    }
+
+    document.getElementById('bidForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const bidAmount = parseFloat(document.getElementById('bid_amount').value);
+        const currentBid = artworkData.current_bid || 0;
+
+        if (isNaN(bidAmount) || bidAmount <= 0) {
+            showError('Please enter a valid positive number');
+            return;
+        }
+
+        if (bidAmount <= currentBid) {
+            showError(`Your bid must be greater than the current bid of $${currentBid.toFixed(2)}`);
+            return;
+        }
+
+        // Disable submit button
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Placing Bid...';
+
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/artworks/${artworkId}/bid/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ amount: bidAmount })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                showSuccess(`🎉 Bid placed successfully! Your bid: $${bidAmount.toFixed(2)}`);
+
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '/marketplace/';
+                }, 2000);
+            } else {
+                const errorData = await response.json();
+                showError(errorData.error || 'Failed to place bid');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Place Bid';
+            }
+        } catch (error) {
+            console.error('Error placing bid:', error);
+            showError('Error placing bid. Please try again.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = '🚀 Place Bid';
+        }
+    });
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+        document.getElementById('successMessage').style.display = 'none';
+    }
+
+    function showSuccess(message) {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+        document.getElementById('errorMessage').style.display = 'none';
+    }
+
+    function goBack() {
+        window.location.href = '/marketplace/';
+    }
+
+    loadArtwork();
+</script>
+
+<style>
+    .form-section {
+        background: rgba(30, 41, 59, 0.5);
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid rgba(20, 184, 166, 0.2);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        color: #cbd5e1;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+    }
+
+    .form-group input[type="number"] {
+        width: 100%;
+        padding: 0.75rem;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        border-radius: 8px;
+        color: #e2e8f0;
+        font-size: 1rem;
+        transition: border-color 0.3s;
+    }
+
+    .form-group input[type="number"]:focus {
+        outline: none;
+        border-color: #14b8a6;
+        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
+    }
+
+    .success {
+        background: rgba(16, 185, 129, 0.2);
+        border: 1px solid #10b981;
+        color: #10b981;
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .info-box h4 {
+        font-size: 1rem;
+    }
+
+    .info-box ul {
+        font-size: 0.9rem;
+        line-height: 1.6;
+    }
+
+    .info-box li {
+        margin-bottom: 0.25rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,309 @@
+{% extends 'base.html' %}
+
+{% block title %}Publish to Marketplace - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <h1 style="color: #14b8a6; margin-bottom: 1.5rem;">Publish to Marketplace</h1>
+
+    <div id="artworkPreview" style="margin-bottom: 2rem;">
+        <p>Loading artwork...</p>
+    </div>
+
+    <form id="publishForm" style="display: none;">
+        <div class="form-section">
+            <h3 style="color: #14b8a6; margin-bottom: 1rem;">Marketplace Details</h3>
+
+            <div class="form-group">
+                <label for="starting_bid">Starting Bid Amount (USD) *</label>
+                <input type="number" id="starting_bid" name="starting_bid" step="0.01" min="0" required
+                    placeholder="Enter starting bid amount">
+                <small style="color: #94a3b8; display: block; margin-top: 0.5rem;">
+                    Set the minimum bid amount for your artwork. Bidders must bid higher than this amount.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="auction_duration">Auction Duration (Optional)</label>
+                <select id="auction_duration" name="auction_duration">
+                    <option value="">No time limit</option>
+                    <option value="1">1 Day</option>
+                    <option value="3">3 Days</option>
+                    <option value="7">7 Days</option>
+                    <option value="14">14 Days</option>
+                    <option value="30">30 Days</option>
+                </select>
+                <small style="color: #94a3b8; display: block; margin-top: 0.5rem;">
+                    Choose how long the auction will run. Leave empty for no time limit.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="reserve_price">Reserve Price (Optional)</label>
+                <input type="number" id="reserve_price" name="reserve_price" step="0.01" min="0"
+                    placeholder="Enter reserve price (minimum sale price)">
+                <small style="color: #94a3b8; display: block; margin-top: 0.5rem;">
+                    Set a minimum price below which you won't sell. The artwork won't be sold if bids don't reach this
+                    amount.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="description_marketplace">Additional Marketplace Description (Optional)</label>
+                <textarea id="description_marketplace" name="description_marketplace" rows="4"
+                    placeholder="Add any additional information for potential buyers..."></textarea>
+                <small style="color: #94a3b8; display: block; margin-top: 0.5rem;">
+                    Provide extra details about the artwork, its story, or why it's special.
+                </small>
+            </div>
+
+            <div class="form-group"
+                style="background: rgba(20, 184, 166, 0.1); padding: 1rem; border-radius: 8px; border: 1px solid rgba(20, 184, 166, 0.3);">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="terms_agree" required
+                        style="margin-right: 0.5rem; width: 18px; height: 18px;">
+                    <span>I confirm that I own this artwork and have the right to sell it on the marketplace *</span>
+                </label>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn"
+                style="flex: 1; background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                🚀 Publish to Marketplace
+            </button>
+            <button type="button" onclick="goBack()" class="btn" style="flex: 1; background: #64748b;">
+                Cancel
+            </button>
+        </div>
+    </form>
+
+    <div id="errorMessage" class="error" style="display: none; margin-top: 1rem;"></div>
+    <div id="successMessage" class="success" style="display: none; margin-top: 1rem;"></div>
+</div>
+
+<script>
+    const artworkId = '{{ artwork_id }}';
+    let artworkData = null;
+
+    async function loadArtwork() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login/';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/artworks/${artworkId}/`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                artworkData = await response.json();
+
+                // Check if user is the owner
+                if (localStorage.getItem('user_id') !== artworkData.owner) {
+                    showError('You do not have permission to publish this artwork');
+                    setTimeout(() => window.location.href = '/profile/artworks/', 2000);
+                    return;
+                }
+
+                // Check if already published
+                if (artworkData.is_published) {
+                    showError('This artwork is already published to the marketplace');
+                    setTimeout(() => window.location.href = `/artworks/${artworkId}/`, 2000);
+                    return;
+                }
+
+                displayArtworkPreview(artworkData);
+                document.getElementById('publishForm').style.display = 'block';
+            } else {
+                showError('Artwork not found');
+                setTimeout(() => window.location.href = '/profile/artworks/', 2000);
+            }
+        } catch (error) {
+            console.error('Error loading artwork:', error);
+            showError('Error loading artwork');
+        }
+    }
+
+    function displayArtworkPreview(artwork) {
+        const thumbnail = artwork.images[0]?.thumbnail_url || artwork.images[0]?.original_url || '';
+
+        const previewHtml = `
+            <div style="background: rgba(30, 41, 59, 0.8); border-radius: 12px; padding: 1.5rem; border: 1px solid rgba(20, 184, 166, 0.2);">
+                <h3 style="color: #14b8a6; margin-bottom: 1rem;">Artwork Preview</h3>
+                <div style="display: flex; gap: 1.5rem; align-items: start;">
+                    <img src="${thumbnail}" alt="${artwork.title}" 
+                         style="width: 200px; height: 200px; object-fit: cover; border-radius: 8px;">
+                    <div style="flex: 1;">
+                        <h2 style="color: #14b8a6; margin: 0 0 0.5rem 0;">${artwork.title}</h2>
+                        <p style="color: #cbd5e1; margin-bottom: 1rem;">${artwork.description || 'No description'}</p>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <span style="color: #94a3b8;">📷 ${artwork.images.length} image${artwork.images.length > 1 ? 's' : ''}</span>
+                            <span style="color: #94a3b8;">👁️ ${artwork.views} views</span>
+                            <span style="color: #94a3b8;">📅 Created ${new Date(artwork.created_at).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('artworkPreview').innerHTML = previewHtml;
+    }
+
+    document.getElementById('publishForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const startingBid = parseFloat(document.getElementById('starting_bid').value);
+        const auctionDuration = document.getElementById('auction_duration').value;
+        const reservePrice = document.getElementById('reserve_price').value;
+        const marketplaceDescription = document.getElementById('description_marketplace').value;
+        const termsAgree = document.getElementById('terms_agree').checked;
+
+        if (!termsAgree) {
+            showError('You must agree to the terms to publish');
+            return;
+        }
+
+        if (isNaN(startingBid) || startingBid < 0) {
+            showError('Please enter a valid starting bid amount');
+            return;
+        }
+
+        if (reservePrice && parseFloat(reservePrice) < startingBid) {
+            showError('Reserve price must be greater than or equal to starting bid');
+            return;
+        }
+
+        // Disable submit button
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Publishing...';
+
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const payload = {
+                starting_amount: startingBid
+            };
+
+            if (auctionDuration) {
+                payload.auction_duration_days = parseInt(auctionDuration);
+            }
+            if (reservePrice) {
+                payload.reserve_price = parseFloat(reservePrice);
+            }
+            if (marketplaceDescription) {
+                payload.marketplace_description = marketplaceDescription;
+            }
+
+            const response = await fetch(`/api/artworks/${artworkId}/publish/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                showSuccess('🎉 Artwork published to marketplace successfully!');
+
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = `/artworks/${artworkId}/`;
+                }, 2000);
+            } else {
+                const errorData = await response.json();
+                showError(errorData.error || 'Failed to publish artwork');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Publish to Marketplace';
+            }
+        } catch (error) {
+            console.error('Error publishing artwork:', error);
+            showError('Error publishing artwork. Please try again.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = '🚀 Publish to Marketplace';
+        }
+    });
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+        document.getElementById('successMessage').style.display = 'none';
+    }
+
+    function showSuccess(message) {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+        document.getElementById('errorMessage').style.display = 'none';
+    }
+
+    function goBack() {
+        window.location.href = `/artworks/${artworkId}/`;
+    }
+
+    loadArtwork();
+</script>
+
+<style>
+    .form-section {
+        background: rgba(30, 41, 59, 0.5);
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid rgba(20, 184, 166, 0.2);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        color: #cbd5e1;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+    }
+
+    .form-group input[type="number"],
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 0.75rem;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        border-radius: 8px;
+        color: #e2e8f0;
+        font-size: 1rem;
+        transition: border-color 0.3s;
+    }
+
+    .form-group input[type="number"]:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #14b8a6;
+        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
+    }
+
+    .form-group textarea {
+        resize: vertical;
+        font-family: inherit;
+    }
+
+    .success {
+        background: rgba(16, 185, 129, 0.2);
+        border: 1px solid #10b981;
+        color: #10b981;
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+    }
+</style>
+{% endblock %}

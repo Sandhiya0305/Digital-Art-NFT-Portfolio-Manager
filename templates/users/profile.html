@@ -1,0 +1,583 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - NFT Portfolio{% endblock %}
+
+{% block show_nav %}
+<!-- Hide navigation on profile page -->
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+    <!-- Back Button -->
+    <a href="/"
+        style="display: inline-flex; align-items: center; color: #cbd5e1; text-decoration: none; margin-bottom: 2rem; font-size: 1.1rem;">
+        <span style="font-size: 1.5rem; margin-right: 0.5rem;">←</span> Back
+    </a>
+
+    <div style="display: grid; grid-template-columns: 350px 1fr; gap: 2rem;">
+        <!-- Left Sidebar -->
+        <div class="card" style="height: fit-content;">
+            <!-- Profile Photo -->
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="position: relative; display: inline-block;">
+                    <img id="avatarImage" src="" alt="Profile"
+                        style="width: 180px; height: 180px; border-radius: 50%; object-fit: cover; border: 5px solid #14b8a6; background: rgba(20, 184, 166, 0.1);">
+                    <button onclick="document.getElementById('avatarInput').click()"
+                        style="position: absolute; bottom: 10px; right: 10px; background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%); border: 3px solid #1e293b; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                        📷
+                    </button>
+                </div>
+                <input type="file" id="avatarInput" accept="image/*" style="display: none;" onchange="uploadAvatar()">
+                <div id="uploadProgress" style="display: none; margin-top: 0.5rem;">
+                    <p style="color: #14b8a6; font-size: 0.9rem;">Uploading...</p>
+                </div>
+            </div>
+
+            <!-- Name and Role -->
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <h2 id="displayName" style="color: #e2e8f0; margin: 0 0 0.5rem 0; font-size: 1.8rem;">Loading...</h2>
+                <p id="userRole" style="color: #94a3b8; margin: 0; font-size: 1rem;">NFT Creator</p>
+            </div>
+
+            <!-- Navigation Menu -->
+            <div style="margin-bottom: 1rem;">
+                <a href="/profile/" class="nav-item active">
+                    <span style="font-size: 1.2rem; margin-right: 0.75rem;">👤</span>
+                    <span>Profile</span>
+                </a>
+                <a href="/marketplace/" class="nav-item">
+                    <span style="font-size: 1.2rem; margin-right: 0.75rem;">🏪</span>
+                    <span>Marketplace</span>
+                </a>
+                <a href="/profile/artworks/" class="nav-item">
+                    <span style="font-size: 1.2rem; margin-right: 0.75rem;">🎨</span>
+                    <span>My Artworks</span>
+                </a>
+                <a href="/artworks/new/" class="nav-item">
+                    <span style="font-size: 1.2rem; margin-right: 0.75rem;">➕</span>
+                    <span>Upload Artwork</span>
+                </a>
+                <a href="/notifications/" class="nav-item">
+                    <span style="font-size: 1.2rem; margin-right: 0.75rem;">🔔</span>
+                    <span>Notifications</span>
+                    <span id="notificationBadge"
+                        style="margin-left: auto; background: #ef4444; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; display: none;">0</span>
+                </a>
+                <a href="#" class="nav-item" onclick="logout(); return false;">
+                    <span style="font-size: 1.2rem; margin-right: 0.75rem;">🚪</span>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Right Content Area -->
+        <div>
+            <!-- Profile Information Card -->
+            <div class="card" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3 style="color: #14b8a6; margin: 0; font-size: 1.3rem;">Profile Information</h3>
+                    <button onclick="toggleEdit()" class="btn" id="editBtn" style="padding: 0.5rem 1.5rem;">Edit
+                        Profile</button>
+                </div>
+
+                <div id="profileContent">
+                    <p>Loading...</p>
+                </div>
+
+                <div id="editForm" style="display: none;">
+                    <form id="updateProfileForm">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <label for="display_name">Display Name</label>
+                                <input type="text" id="display_name" name="display_name">
+                            </div>
+                            <div>
+                                <label for="age">Age</label>
+                                <input type="number" id="age" name="age" min="18">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <label for="first_name">First Name</label>
+                                <input type="text" id="first_name" name="first_name">
+                            </div>
+                            <div>
+                                <label for="last_name">Last Name</label>
+                                <input type="text" id="last_name" name="last_name">
+                            </div>
+                        </div>
+
+                        <label for="bio">Bio</label>
+                        <textarea id="bio" name="bio" rows="3"></textarea>
+
+                        <h4 style="color: #14b8a6; margin-top: 1.5rem; margin-bottom: 1rem;">Social Links</h4>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <label for="social_twitter">🐦 Twitter</label>
+                                <input type="url" id="social_twitter" name="social_twitter"
+                                    placeholder="https://twitter.com/username">
+                            </div>
+                            <div>
+                                <label for="social_instagram">📷 Instagram</label>
+                                <input type="url" id="social_instagram" name="social_instagram"
+                                    placeholder="https://instagram.com/username">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <label for="social_linkedin">💼 LinkedIn</label>
+                                <input type="url" id="social_linkedin" name="social_linkedin"
+                                    placeholder="https://linkedin.com/in/username">
+                            </div>
+                            <div>
+                                <label for="social_website">🌐 Website</label>
+                                <input type="url" id="social_website" name="social_website"
+                                    placeholder="https://yourwebsite.com">
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                            <button type="submit" class="btn" style="flex: 1;">Save Changes</button>
+                            <button type="button" class="btn" onclick="toggleEdit()"
+                                style="flex: 1; background: #64748b;">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Stats Card -->
+            <div class="card">
+                <h3 style="color: #14b8a6; margin: 0 0 1.5rem 0; font-size: 1.3rem;">Activity Stats</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                    <div class="stat-box">
+                        <div class="stat-icon">🎨</div>
+                        <div class="stat-value" id="artworkCount">0</div>
+                        <div class="stat-label">Artworks</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon">👁️</div>
+                        <div class="stat-value" id="totalViews">0</div>
+                        <div class="stat-label">Total Views</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon">📅</div>
+                        <div class="stat-value" id="memberDays">0</div>
+                        <div class="stat-label">Days Active</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="message" style="position: fixed; top: 20px; right: 20px; z-index: 1000;"></div>
+</div>
+
+<script>
+    let profileData = null;
+
+    async function loadNotificationCount() {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        try {
+            const response = await fetch('/api/users/notifications/', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                const notifications = await response.json();
+                const unreadCount = notifications.filter(n => !n.is_read).length;
+                
+                const badge = document.getElementById('notificationBadge');
+                if (unreadCount > 0) {
+                    badge.textContent = unreadCount;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        } catch (error) {
+            console.error('Error loading notification count:', error);
+        }
+    }
+
+    async function loadProfile() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            document.getElementById('profileContent').innerHTML =
+                '<p class="error">Not logged in. <a href="/login/" style="color: #14b8a6;">Please login</a></p>';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/users/profile/', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                profileData = await response.json();
+                localStorage.setItem('user_id', profileData.user_id);
+                displayProfile();
+                loadStats();
+            } else {
+                let errorMessage = 'Failed to load profile.';
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData.error || errorData.message || errorMessage;
+                    console.error('Profile load error:', errorData);
+                } catch (e) {
+                    console.error('Profile load error:', response.status, response.statusText);
+                    if (response.status === 401) {
+                        errorMessage = 'Session expired. Please login again.';
+                    } else if (response.status === 404) {
+                        errorMessage = 'Profile not found.';
+                    }
+                }
+                document.getElementById('profileContent').innerHTML =
+                    `<p class="error">${errorMessage} <a href="/login/" style="color: #14b8a6;">Please login again</a></p>`;
+                if (response.status === 401) {
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('refresh_token');
+                    localStorage.removeItem('user_id');
+                }
+            }
+        } catch (error) {
+            console.error('Error loading profile:', error);
+            document.getElementById('profileContent').innerHTML =
+                '<p class="error">Error loading profile. Please try again.</p>';
+        }
+    }
+
+    function displayProfile() {
+        // Update profile photo
+        const avatarImg = document.getElementById('avatarImage');
+        if (profileData.profile_photo) {
+            avatarImg.src = profileData.profile_photo;
+        } else {
+            const initial = profileData.username.charAt(0).toUpperCase();
+            avatarImg.src = `https://ui-avatars.com/api/?name=${initial}&size=180&background=14b8a6&color=fff&bold=true`;
+        }
+
+        // Update name and role
+        document.getElementById('displayName').textContent = profileData.display_name || profileData.username;
+
+        // Display socials
+        let socialsHtml = '';
+        if (profileData.socials && Object.keys(profileData.socials).length > 0) {
+            socialsHtml = '<div style="margin-top: 1.5rem;"><h4 style="color: #14b8a6; margin-bottom: 1rem;">Social Links</h4><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">';
+            const icons = { twitter: '🐦', instagram: '📷', linkedin: '💼', website: '🌐' };
+            for (const [platform, url] of Object.entries(profileData.socials)) {
+                if (url) {
+                    socialsHtml += `
+                    <a href="${url}" target="_blank" class="social-link">
+                        <span style="font-size: 1.2rem; margin-right: 0.5rem;">${icons[platform] || '🔗'}</span>
+                        <span style="text-transform: capitalize;">${platform}</span>
+                    </a>
+                `;
+                }
+            }
+            socialsHtml += '</div></div>';
+        }
+
+        const content = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="info-item">
+                <div class="info-label">Username</div>
+                <div class="info-value">${profileData.username}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Email</div>
+                <div class="info-value">${profileData.email}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">First Name</div>
+                <div class="info-value">${profileData.first_name || 'Not set'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Last Name</div>
+                <div class="info-value">${profileData.last_name || 'Not set'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Age</div>
+                <div class="info-value">${profileData.age}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Member Since</div>
+                <div class="info-value">${new Date(profileData.created_at).toLocaleDateString()}</div>
+            </div>
+        </div>
+        <div style="margin-top: 1.5rem;">
+            <div class="info-label">Bio</div>
+            <div class="info-value" style="margin-top: 0.5rem;">${profileData.bio || 'No bio yet'}</div>
+        </div>
+        ${socialsHtml}
+    `;
+        document.getElementById('profileContent').innerHTML = content;
+    }
+
+    async function loadStats() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            // Load artworks to calculate stats
+            const response = await fetch('/api/artworks/?owner=me', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                const artworks = await response.json();
+                document.getElementById('artworkCount').textContent = artworks.length;
+
+                const totalViews = artworks.reduce((sum, art) => sum + (art.views || 0), 0);
+                document.getElementById('totalViews').textContent = totalViews;
+            }
+
+            // Calculate member days
+            if (profileData.created_at) {
+                const created = new Date(profileData.created_at);
+                const now = new Date();
+                const days = Math.floor((now - created) / (1000 * 60 * 60 * 24));
+                document.getElementById('memberDays').textContent = days;
+            }
+        } catch (error) {
+            console.error('Error loading stats:', error);
+        }
+    }
+
+    async function uploadAvatar() {
+        const fileInput = document.getElementById('avatarInput');
+        const file = fileInput.files[0];
+
+        if (!file) return;
+
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            showMessage('Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.', 'error');
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            showMessage('File too large. Maximum size is 5MB.', 'error');
+            return;
+        }
+
+        const token = localStorage.getItem('access_token');
+        const formData = new FormData();
+        formData.append('profile_photo', file);
+
+        document.getElementById('uploadProgress').style.display = 'block';
+
+        try {
+            const response = await fetch('/api/users/profile/photo/', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: formData
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                profileData = data.user;
+                displayProfile();
+                showMessage('Profile photo uploaded successfully!', 'success');
+            } else {
+                const errorData = await response.json();
+                showMessage(errorData.error || 'Failed to upload photo', 'error');
+            }
+        } catch (error) {
+            console.error('Error uploading photo:', error);
+            showMessage('Error uploading photo. Please try again.', 'error');
+        } finally {
+            document.getElementById('uploadProgress').style.display = 'none';
+            fileInput.value = '';
+        }
+    }
+
+    function toggleEdit() {
+        const editForm = document.getElementById('editForm');
+        const profileContent = document.getElementById('profileContent');
+        const editBtn = document.getElementById('editBtn');
+
+        if (editForm.style.display === 'none') {
+            document.getElementById('display_name').value = profileData.display_name || profileData.username;
+            document.getElementById('first_name').value = profileData.first_name || '';
+            document.getElementById('last_name').value = profileData.last_name || '';
+            document.getElementById('age').value = profileData.age || 18;
+            document.getElementById('bio').value = profileData.bio || '';
+
+            const socials = profileData.socials || {};
+            document.getElementById('social_twitter').value = socials.twitter || '';
+            document.getElementById('social_instagram').value = socials.instagram || '';
+            document.getElementById('social_linkedin').value = socials.linkedin || '';
+            document.getElementById('social_website').value = socials.website || '';
+
+            editForm.style.display = 'block';
+            profileContent.style.display = 'none';
+            editBtn.textContent = 'Cancel';
+        } else {
+            editForm.style.display = 'none';
+            profileContent.style.display = 'block';
+            editBtn.textContent = 'Edit Profile';
+        }
+    }
+
+    document.getElementById('updateProfileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('access_token');
+
+        const socials = {};
+        const twitter = document.getElementById('social_twitter').value;
+        const instagram = document.getElementById('social_instagram').value;
+        const linkedin = document.getElementById('social_linkedin').value;
+        const website = document.getElementById('social_website').value;
+
+        if (twitter) socials.twitter = twitter;
+        if (instagram) socials.instagram = instagram;
+        if (linkedin) socials.linkedin = linkedin;
+        if (website) socials.website = website;
+
+        const formData = {
+            display_name: document.getElementById('display_name').value,
+            first_name: document.getElementById('first_name').value,
+            last_name: document.getElementById('last_name').value,
+            age: parseInt(document.getElementById('age').value),
+            bio: document.getElementById('bio').value,
+            socials: socials
+        };
+
+        try {
+            const response = await fetch('/api/users/profile/edit/', {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                profileData = await response.json();
+                toggleEdit();
+                displayProfile();
+                showMessage('Profile updated successfully!', 'success');
+            } else {
+                const errorData = await response.json();
+                showMessage(JSON.stringify(errorData), 'error');
+            }
+        } catch (error) {
+            showMessage('An error occurred', 'error');
+        }
+    });
+
+    function showMessage(text, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.innerHTML = `<div class="${type === 'success' ? 'success' : 'error'}" style="padding: 1rem; border-radius: 8px; background: ${type === 'success' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; border: 1px solid ${type === 'success' ? '#10b981' : '#ef4444'};">${text}</div>`;
+        setTimeout(() => messageDiv.innerHTML = '', 5000);
+    }
+
+    function logout() {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user_id');
+        window.location.href = '/login/';
+    }
+
+    loadProfile();
+    loadNotificationCount();
+    
+    // Refresh notification count every 30 seconds
+    setInterval(loadNotificationCount, 30000);
+</script>
+
+<style>
+    .nav-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        color: #cbd5e1;
+        text-decoration: none;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        transition: all 0.3s;
+    }
+
+    .nav-item:hover {
+        background: rgba(20, 184, 166, 0.1);
+        color: #14b8a6;
+    }
+
+    .nav-item.active {
+        background: rgba(20, 184, 166, 0.2);
+        color: #14b8a6;
+        font-weight: 600;
+    }
+
+    .info-item {
+        padding: 1rem;
+        background: rgba(15, 23, 42, 0.4);
+        border-radius: 8px;
+        border: 1px solid rgba(20, 184, 166, 0.2);
+    }
+
+    .info-label {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-value {
+        color: #e2e8f0;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .stat-box {
+        text-align: center;
+        padding: 1.5rem;
+        background: rgba(20, 184, 166, 0.1);
+        border-radius: 12px;
+        border: 1px solid rgba(20, 184, 166, 0.3);
+    }
+
+    .stat-icon {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #14b8a6;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-label {
+        color: #94a3b8;
+        font-size: 0.9rem;
+    }
+
+    .social-link {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem;
+        background: rgba(20, 184, 166, 0.1);
+        border-radius: 8px;
+        color: #14b8a6;
+        text-decoration: none;
+        transition: all 0.3s;
+        border: 1px solid rgba(20, 184, 166, 0.2);
+    }
+
+    .social-link:hover {
+        background: rgba(20, 184, 166, 0.2);
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

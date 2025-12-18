@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}My Artworks - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 style="color: #14b8a6; margin: 0;">My Artworks</h1>
+        <a href="/artworks/new/" class="btn">Upload New Artwork</a>
+    </div>
+
+    <div id="artworkGrid"
+        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+        <p>Loading...</p>
+    </div>
+
+    <div id="emptyState" style="display: none; text-align: center; padding: 3rem;">
+        <p style="font-size: 1.2rem; color: #cbd5e1; margin-bottom: 1rem;">You haven't uploaded any artworks yet</p>
+        <a href="/artworks/new/" class="btn">Upload Your First Artwork</a>
+    </div>
+</div>
+
+<script>
+    async function loadArtworks() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login/';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/artworks/?owner=me', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                const artworks = await response.json();
+                displayArtworks(artworks);
+            } else {
+                document.getElementById('artworkGrid').innerHTML = '<p class="error">Failed to load artworks</p>';
+            }
+        } catch (error) {
+            console.error('Error loading artworks:', error);
+            document.getElementById('artworkGrid').innerHTML = '<p class="error">Error loading artworks</p>';
+        }
+    }
+
+    function displayArtworks(artworks) {
+        const grid = document.getElementById('artworkGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        if (artworks.length === 0) {
+            grid.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        grid.innerHTML = artworks.map(artwork => {
+            const thumbnail = artwork.images[0]?.thumbnail_url || artwork.images[0]?.original_url || '';
+            const imageCount = artwork.images.length;
+            const publishedBadge = artwork.is_published
+                ? '<span style="background: #10b981; color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem;">Published</span>'
+                : '<span style="background: #64748b; color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem;">Draft</span>';
+
+            return `
+            <div class="artwork-card" onclick="viewArtwork('${artwork.id}')">
+                <div style="position: relative;">
+                    <img src="${thumbnail}" alt="${artwork.title}" 
+                         style="width: 100%; height: 200px; object-fit: cover; border-radius: 8px 8px 0 0;">
+                    ${imageCount > 1 ? `<div style="position: absolute; top: 0.5rem; right: 0.5rem; background: rgba(0,0,0,0.7); color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem;">📷 ${imageCount}</div>` : ''}
+                </div>
+                <div style="padding: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <h3 style="color: #14b8a6; margin: 0; font-size: 1.1rem;">${artwork.title}</h3>
+                        ${publishedBadge}
+                    </div>
+                    <p style="color: #94a3b8; font-size: 0.9rem; margin: 0.5rem 0;">${artwork.description ? artwork.description.substring(0, 100) + (artwork.description.length > 100 ? '...' : '') : 'No description'}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #64748b; font-size: 0.85rem;">👁️ ${artwork.views} views</span>
+                        <span style="color: #64748b; font-size: 0.85rem;">${new Date(artwork.created_at).toLocaleDateString()}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        }).join('');
+    }
+
+    function viewArtwork(artworkId) {
+        window.location.href = `/artworks/${artworkId}/`;
+    }
+
+    loadArtworks();
+</script>
+
+<style>
+    .artwork-card {
+        background: rgba(30, 41, 59, 0.8);
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.3s, box-shadow 0.3s;
+        border: 1px solid rgba(20, 184, 166, 0.2);
+    }
+
+    .artwork-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(20, 184, 166, 0.3);
+        border-color: #14b8a6;
+    }
+</style>
+{% endblock %}

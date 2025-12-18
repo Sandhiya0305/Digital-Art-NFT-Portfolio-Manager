@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 0 auto;">
+    <h1 style="margin-bottom: 1.5rem; color: #14b8a6;">Login</h1>
+
+    <form id="loginForm">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required pattern="[a-zA-Z0-9_]+"
+            title="Username can only contain letters, numbers, and underscores (no spaces or special characters)">
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+
+        <button type="submit" class="btn" style="margin-top: 1.5rem; width: 100%;">Login</button>
+    </form>
+
+    <div id="message"></div>
+
+    <p style="margin-top: 1rem; text-align: center;">
+        Don't have an account? <a href="/register/" style="color: #14b8a6;">Register here</a>
+    </p>
+</div>
+
+<script>
+    const usernameInput = document.getElementById('username');
+
+    // Prevent spaces in username field entirely and validate format
+    usernameInput.addEventListener('input', (e) => {
+        let value = e.target.value;
+        const usernameRegex = /^[a-zA-Z0-9_]+$/;
+
+        // Strip all whitespace so spaces can never remain in the field
+        const cleanedValue = value.replace(/\s+/g, '');
+        if (cleanedValue !== value) {
+            value = cleanedValue;
+            e.target.value = cleanedValue;
+        }
+
+        if (value && !usernameRegex.test(value)) {
+            e.target.setCustomValidity('Username can only contain letters, numbers, and underscores (no spaces or special characters)');
+        } else {
+            e.target.setCustomValidity('');
+        }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        let username = usernameInput.value;
+        const usernameRegex = /^[a-zA-Z0-9_]+$/;
+
+        // Strip any whitespace before validating / submitting
+        username = username.replace(/\s+/g, '');
+        usernameInput.value = username;
+
+        if (!usernameRegex.test(username)) {
+            document.getElementById('message').innerHTML = '<p class="error">Username can only contain letters, numbers, and underscores (no spaces or special characters)</p>';
+            return;
+        }
+
+        const formData = {
+            username: username,
+            password: document.getElementById('password').value
+        };
+
+        try {
+            const response = await fetch('/api/users/login/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+            const messageDiv = document.getElementById('message');
+
+            if (response.ok) {
+                localStorage.setItem('access_token', data.tokens.access);
+                localStorage.setItem('refresh_token', data.tokens.refresh);
+                messageDiv.innerHTML = '<p class="success">Login successful! Redirecting...</p>';
+                setTimeout(() => window.location.href = '/profile/', 1500);
+            } else {
+                // Show detailed error message
+                const errorMsg = data.detail || data.error || data.message || 'Login failed';
+                let errorHtml = `<p class="error">${errorMsg}</p>`;
+                
+                // If it's a validation error, show field-specific errors
+                if (data.username) {
+                    errorHtml += `<p class="error">Username: ${Array.isArray(data.username) ? data.username.join(', ') : data.username}</p>`;
+                }
+                if (data.password) {
+                    errorHtml += `<p class="error">Password: ${Array.isArray(data.password) ? data.password.join(', ') : data.password}</p>`;
+                }
+                
+                messageDiv.innerHTML = errorHtml;
+                console.error('Login error:', data);
+            }
+        } catch (error) {
+            document.getElementById('message').innerHTML = '<p class="error">An error occurred</p>';
+        }
+    });
+</script>
+{% endblock %}

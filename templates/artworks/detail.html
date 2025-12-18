@@ -1,0 +1,399 @@
+{% extends 'base.html' %}
+
+{% block title %}Artwork Details - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div id="artworkContent">
+        <p>Loading...</p>
+    </div>
+</div>
+
+<!-- Accept Bid Confirmation Modal -->
+<div id="acceptBidModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <h2 style="color: #14b8a6; margin-bottom: 1.5rem;">✅ Accept Bid</h2>
+
+        <div id="bidConfirmInfo" style="margin-bottom: 1.5rem;"></div>
+
+        <div
+            style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+            <p style="color: #fca5a5; margin: 0; font-weight: 600;">⚠️ Warning: This action cannot be undone!</p>
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+            <button onclick="confirmAcceptBid()" class="btn"
+                style="flex: 1; background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                Confirm Sale
+            </button>
+            <button onclick="closeAcceptBidModal()" class="btn" style="flex: 1; background: #64748b;">
+                Cancel
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const artworkId = '{{ artwork_id }}';
+
+    async function loadArtwork() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login/';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/artworks/${artworkId}/`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                const artwork = await response.json();
+                displayArtwork(artwork);
+            } else {
+                document.getElementById('artworkContent').innerHTML = '<p class="error">Artwork not found</p>';
+            }
+        } catch (error) {
+            console.error('Error loading artwork:', error);
+            document.getElementById('artworkContent').innerHTML = '<p class="error">Error loading artwork</p>';
+        }
+    }
+
+    function displayArtwork(artwork) {
+        const isOwner = localStorage.getItem('user_id') === artwork.owner;
+
+        // Build image gallery
+        const imagesHtml = artwork.images.map((img, index) => `
+        <div class="gallery-image ${index === 0 ? 'active' : ''}" onclick="showImage(${index})">
+            <img src="${img.original_url}" alt="${artwork.title} - Image ${index + 1}">
+        </div>
+    `).join('');
+
+        const thumbnailsHtml = artwork.images.length > 1 ? `
+        <div style="display: flex; gap: 0.5rem; margin-top: 1rem; overflow-x: auto;">
+            ${artwork.images.map((img, index) => `
+                <img src="${img.thumbnail_url || img.original_url}" 
+                     onclick="showImage(${index})"
+                     style="width: 80px; height: 80px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 2px solid ${index === 0 ? '#14b8a6' : 'transparent'};"
+                     class="thumbnail"
+                     data-index="${index}">
+            `).join('')}
+        </div>
+    ` : '';
+
+        const tagsHtml = artwork.metadata?.tags?.length > 0 ? `
+        <div style="margin-top: 1rem;">
+            <strong>Tags:</strong>
+            ${artwork.metadata.tags.map(tag => `<span style="background: rgba(20, 184, 166, 0.2); color: #14b8a6; padding: 0.25rem 0.5rem; border-radius: 4px; margin-right: 0.5rem; font-size: 0.85rem;">${tag}</span>`).join('')}
+        </div>
+    ` : '';
+
+        const content = `
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1.5rem;">
+            <div>
+                <h1 style="color: #14b8a6; margin: 0 0 0.5rem 0;">${artwork.title}</h1>
+                <p style="color: #94a3b8;">
+                    by ${artwork.creator_username}
+                    ${artwork.owner_username && artwork.owner_username !== artwork.creator_username ?
+                '<br><span style="font-size: 0.9rem;">owned by <span style="color: #10b981; font-weight: 600;">' + artwork.owner_username + '</span></span>'
+                : ''}
+                </p>
+            </div>
+            ${isOwner ? `
+                <div style="display: flex; gap: 0.5rem;">
+                    ${!artwork.is_published ? `
+                        <a href="/artworks/${artwork.id}/publish/" class="btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); text-decoration: none; display: inline-block;">
+                            Publish to Marketplace
+                        </a>
+                    ` : ''}
+                    <button onclick="editArtwork()" class="btn">Edit</button>
+                    <button onclick="deleteArtwork()" class="btn" style="background: #ef4444;">Delete</button>
+                </div>
+            ` : ''}
+        </div>
+        
+        <div class="image-gallery">
+            ${imagesHtml}
+        </div>
+        ${thumbnailsHtml}
+        
+        <div style="margin-top: 2rem;">
+            <h3 style="color: #14b8a6;">Description</h3>
+            <p style="color: #cbd5e1;">${artwork.description || 'No description provided'}</p>
+        </div>
+        
+        ${artwork.metadata?.category ? `<p><strong>Category:</strong> ${artwork.metadata.category}</p>` : ''}
+        ${tagsHtml}
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1);">
+            <div class="info-item">
+                <div class="info-label">Status</div>
+                <div class="info-value" style="color: ${artwork.status === 'available' ? '#10b981' : '#ef4444'};">
+                    ${artwork.status === 'available' ? '🔥 Available' : '✅ Sold'}
+                </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Published</div>
+                <div class="info-value">${artwork.is_published ? '✅ Yes' : '❌ No'}</div>
+            </div>
+            ${artwork.current_bid ? `
+                <div class="info-item">
+                    <div class="info-label">Current Bid</div>
+                    <div class="info-value" style="color: #14b8a6; font-size: 1.2rem;">$${artwork.current_bid.toFixed(2)}</div>
+                </div>
+            ` : ''}
+            <div class="info-item">
+                <div class="info-label">Views</div>
+                <div class="info-value">👁️ ${artwork.views}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Created</div>
+                <div class="info-value">${new Date(artwork.created_at).toLocaleDateString()}</div>
+            </div>
+            ${artwork.published_at ? `
+                <div class="info-item">
+                    <div class="info-label">Published On</div>
+                    <div class="info-value">${new Date(artwork.published_at).toLocaleDateString()}</div>
+                </div>
+            ` : ''}
+        </div>
+        
+        ${isOwner && artwork.bid_history && artwork.bid_history.length > 0 ? `
+            <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                <h3 style="color: #14b8a6; margin-bottom: 1rem;">📊 Bid History (${artwork.bid_history.length} bid${artwork.bid_history.length > 1 ? 's' : ''})</h3>
+                <div style="background: rgba(30, 41, 59, 0.5); border-radius: 12px; padding: 1.5rem; border: 1px solid rgba(20, 184, 166, 0.2);">
+                    ${artwork.bid_history.slice().reverse().map((bid, index) => `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: rgba(15, 23, 42, 0.8); border-radius: 8px; margin-bottom: ${index < artwork.bid_history.length - 1 ? '1rem' : '0'}; border: 2px solid ${index === 0 ? 'rgba(20, 184, 166, 0.5)' : 'rgba(255,255,255,0.1)'};">
+                            <div style="flex: 1;">
+                                <div style="color: #e2e8f0; font-weight: 600; margin-bottom: 0.25rem;">
+                                    ${bid.bidder_username || 'Anonymous'}
+                                    ${index === 0 ? '<span style="background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%); color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; margin-left: 0.5rem;">Highest Bid</span>' : ''}
+                                </div>
+                                <div style="color: #94a3b8; font-size: 0.85rem;">
+                                    ${new Date(bid.timestamp).toLocaleString()}
+                                </div>
+                            </div>
+                            <div style="text-align: right; margin: 0 1rem;">
+                                <div style="color: #14b8a6; font-size: 1.5rem; font-weight: bold;">
+                                    $${bid.amount.toFixed(2)}
+                                </div>
+                            </div>
+                            ${artwork.status === 'available' ? `
+                                <button onclick="acceptBid('${bid.bid_id}', '${bid.bidder_username}', ${bid.amount})" 
+                                        class="btn" 
+                                        style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); white-space: nowrap;">
+                                    ✅ Accept Bid
+                                </button>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        ` : ''}
+        
+        <div style="margin-top: 2rem;">
+            <a href="/profile/artworks/" class="btn">Back to Gallery</a>
+        </div>
+    `;
+
+        document.getElementById('artworkContent').innerHTML = content;
+    }
+
+    function showImage(index) {
+        // Hide all images
+        document.querySelectorAll('.gallery-image').forEach(img => img.classList.remove('active'));
+        // Show selected image
+        document.querySelectorAll('.gallery-image')[index].classList.add('active');
+
+        // Update thumbnail borders
+        document.querySelectorAll('.thumbnail').forEach((thumb, i) => {
+            thumb.style.borderColor = i === index ? '#14b8a6' : 'transparent';
+        });
+    }
+
+    async function deleteArtwork() {
+        if (!confirm('Are you sure you want to delete this artwork? This action cannot be undone.')) {
+            return;
+        }
+
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/artworks/${artworkId}/`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                alert('Artwork deleted successfully');
+                window.location.href = '/profile/artworks/';
+            } else {
+                alert('Failed to delete artwork');
+            }
+        } catch (error) {
+            console.error('Error deleting artwork:', error);
+            alert('Error deleting artwork');
+        }
+    }
+
+    function editArtwork() {
+        // TODO: Implement edit functionality
+        alert('Edit functionality coming soon!');
+    }
+
+    let currentBidToAccept = null;
+
+    function acceptBid(bidId, bidderUsername, amount) {
+        // Store bid info for confirmation
+        currentBidToAccept = { bidId, bidderUsername, amount };
+
+        // Show modal with bid details
+        const bidConfirmInfo = document.getElementById('bidConfirmInfo');
+        bidConfirmInfo.innerHTML = `
+            <div style="background: rgba(30, 41, 59, 0.8); border-radius: 8px; padding: 1.5rem; border: 1px solid rgba(20, 184, 166, 0.3);">
+                <h3 style="color: #e2e8f0; margin: 0 0 1rem 0;">Accept bid from ${bidderUsername}?</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <span style="color: #94a3b8;">Bid Amount:</span>
+                    <span style="color: #14b8a6; font-size: 1.5rem; font-weight: bold;">$${amount.toFixed(2)}</span>
+                </div>
+                <div style="color: #cbd5e1; margin-bottom: 0.5rem;">
+                    <strong style="color: #14b8a6;">This will:</strong>
+                </div>
+                <ul style="color: #cbd5e1; margin: 0; padding-left: 1.5rem; line-height: 1.8;">
+                    <li>Transfer ownership to <strong>${bidderUsername}</strong></li>
+                    <li>Mark the artwork as <strong>sold</strong></li>
+                    <li>Remove it from the <strong>marketplace</strong></li>
+                    <li>Remove it from your <strong>gallery</strong></li>
+                </ul>
+            </div>
+        `;
+
+        document.getElementById('acceptBidModal').style.display = 'flex';
+    }
+
+    function closeAcceptBidModal() {
+        document.getElementById('acceptBidModal').style.display = 'none';
+        currentBidToAccept = null;
+    }
+
+    async function confirmAcceptBid() {
+        if (!currentBidToAccept) return;
+
+        const { bidId, bidderUsername, amount } = currentBidToAccept;
+        const token = localStorage.getItem('access_token');
+
+        // Disable confirm button
+        const confirmBtn = event.target;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Processing...';
+
+        try {
+            const response = await fetch(`/api/artworks/${artworkId}/sell/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ bid_id: bidId })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                closeAcceptBidModal();
+
+                // Show success message with payment info
+                const paymentOrder = data.payment_order;
+                let message = `🎉 Artwork sold successfully!\n\nBuyer: ${bidderUsername}\nAmount: $${amount.toFixed(2)}\n\nThe artwork has been transferred to the new owner.\n\n`;
+                
+                if (paymentOrder) {
+                    message += `💳 Payment Information:\n`;
+                    message += `   Payment ID: ${paymentOrder.payment_id}\n`;
+                    message += `   Order ID: ${paymentOrder.order_id}\n`;
+                    message += `   Status: ${paymentOrder.status}\n\n`;
+                    message += `The buyer will receive a notification with payment details.\n`;
+                    message += `They can process the payment from /notifications/ page.`;
+                }
+                
+                alert(message);
+                window.location.href = '/profile/artworks/';
+            } else {
+                const errorData = await response.json();
+                alert(`Failed to accept bid: ${errorData.error || 'Unknown error'}`);
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm Sale';
+            }
+        } catch (error) {
+            console.error('Error accepting bid:', error);
+            alert('Error accepting bid. Please try again.');
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Confirm Sale';
+        }
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function (event) {
+        const modal = document.getElementById('acceptBidModal');
+        if (event.target === modal) {
+            closeAcceptBidModal();
+        }
+    }
+
+    loadArtwork();
+</script>
+
+<style>
+    .image-gallery {
+        position: relative;
+        width: 100%;
+        max-height: 600px;
+        overflow: hidden;
+        border-radius: 12px;
+    }
+
+    .gallery-image {
+        display: none;
+        width: 100%;
+    }
+
+    .gallery-image.active {
+        display: block;
+    }
+
+    .gallery-image img {
+        width: 100%;
+        height: auto;
+        max-height: 600px;
+        object-fit: contain;
+        background: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
+        padding: 2rem;
+        border-radius: 16px;
+        border: 2px solid rgba(20, 184, 166, 0.3);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        width: 90%;
+        max-width: 500px;
+        position: relative;
+    }
+</style>
+{% endblock %}

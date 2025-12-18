@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}NFT Portfolio - Home{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align: center; max-width: 900px; margin: 0 auto;">
+    <h1
+        style="font-size: 3rem; margin-bottom: 1rem; background: linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        NFT Portfolio
+    </h1>
+    <p style="font-size: 1.2rem; color: #cbd5e1; margin-bottom: 2rem;">
+        Create, Showcase, and Trade Your Digital Artworks
+    </p>
+
+    <div
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin: 2rem 0;">
+        <div class="feature-card">
+            <div class="icon">🎨</div>
+            <h3>Create Portfolio</h3>
+            <p>Upload and showcase your digital artworks</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="icon">🏪</div>
+            <h3>Marketplace</h3>
+            <p>List your NFTs and start bidding</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="icon">💰</div>
+            <h3>Trade & Earn</h3>
+            <p>Buy, sell, and transfer ownership</p>
+        </div>
+    </div>
+
+    <div style="margin-top: 3rem;">
+        <a href="/register/" class="btn" style="margin: 0 0.5rem; display: inline-block; text-decoration: none;">Get
+            Started</a>
+        <a href="/login/" class="btn"
+            style="margin: 0 0.5rem; display: inline-block; text-decoration: none; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);">Login</a>
+    </div>
+
+    <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1);">
+        <h2 style="color: #14b8a6; margin-bottom: 1rem;">Quick Links</h2>
+        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a href="/admin/" style="color: #cbd5e1; text-decoration: none;">Admin Panel</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .feature-card {
+        background: rgba(20, 184, 166, 0.1);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        border-radius: 12px;
+        padding: 2rem;
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(20, 184, 166, 0.2);
+    }
+
+    .feature-card .icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .feature-card h3 {
+        color: #14b8a6;
+        margin-bottom: 0.5rem;
+        font-size: 1.3rem;
+    }
+
+    .feature-card p {
+        color: #94a3b8;
+        font-size: 0.95rem;
+    }
+</style>
+{% endblock %}

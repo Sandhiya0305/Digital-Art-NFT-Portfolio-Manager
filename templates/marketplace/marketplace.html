@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Marketplace - NFT Portfolio{% endblock %}
+
+{% block content %}
+<div style="max-width: 1400px; margin: 0 auto;">
+    <div class="card" style="margin-bottom: 2rem;">
+        <h1 style="color: #14b8a6; margin: 0 0 0.5rem 0; font-size: 2rem;">🏪 NFT Marketplace</h1>
+        <p style="color: #94a3b8; margin: 0;">Discover and bid on unique digital artworks</p>
+    </div>
+
+    <div id="marketplaceGrid"
+        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem;">
+        <p>Loading artworks...</p>
+    </div>
+
+    <div id="emptyState" style="display: none; text-align: center; padding: 4rem;">
+        <div style="font-size: 4rem; margin-bottom: 1rem;">🎨</div>
+        <h2 style="color: #cbd5e1; margin-bottom: 1rem;">No Artworks Available</h2>
+        <p style="color: #94a3b8; margin-bottom: 2rem;">Be the first to publish your artwork to the marketplace!</p>
+        <a href="/artworks/new/" class="btn">Upload Artwork</a>
+    </div>
+</div>
+
+<script>
+    async function loadMarketplace() {
+        try {
+            const response = await fetch('/api/marketplace/');
+
+            if (response.ok) {
+                const artworks = await response.json();
+                displayArtworks(artworks);
+            } else {
+                document.getElementById('marketplaceGrid').innerHTML = '<p class="error">Failed to load marketplace</p>';
+            }
+        } catch (error) {
+            console.error('Error loading marketplace:', error);
+            document.getElementById('marketplaceGrid').innerHTML = '<p class="error">Error loading marketplace</p>';
+        }
+    }
+
+    function displayArtworks(artworks) {
+        const grid = document.getElementById('marketplaceGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        if (artworks.length === 0) {
+            grid.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        grid.innerHTML = artworks.map(artwork => {
+            const thumbnail = artwork.images[0]?.thumbnail_url || artwork.images[0]?.original_url || '';
+            const imageCount = artwork.images.length;
+            const currentBidValue = artwork.current_bid || 0;
+            const currentBid = currentBidValue > 0 ? '$' + currentBidValue.toFixed(2) : 'No bids yet';
+
+            return '<div class="marketplace-card" data-artwork-id="' + artwork.id + '" data-current-bid="' + currentBidValue + '" data-title="' + artwork.title + '" onclick="viewArtwork(\'' + artwork.id + '\')">' +
+                '<div style="position: relative;">' +
+                '<img src="' + thumbnail + '" alt="' + artwork.title + '" style="width: 100%; height: 250px; object-fit: cover; border-radius: 12px 12px 0 0;">' +
+                (imageCount > 1 ? '<div style="position: absolute; top: 0.75rem; right: 0.75rem; background: rgba(0,0,0,0.8); color: white; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">📷 ' + imageCount + ' images</div>' : '') +
+                '<div style="position: absolute; top: 0.75rem; left: 0.75rem; background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%); color: white; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">' +
+                (artwork.status === 'available' ? '🔥 Available' : '✅ Sold') +
+                '</div>' +
+                '</div>' +
+                '<div style="padding: 1.5rem;">' +
+                '<h3 style="color: #e2e8f0; margin: 0 0 0.5rem 0; font-size: 1.3rem;">' + artwork.title + '</h3>' +
+                '<p style="color: #94a3b8; font-size: 0.9rem; margin: 0 0 1rem 0;">' +
+                'by <span style="color: #14b8a6; font-weight: 600;">' + artwork.creator_username + '</span>' +
+                (artwork.owner_username && artwork.owner_username !== artwork.creator_username ?
+                    '<br><span style="font-size: 0.85rem;">owned by <span style="color: #10b981; font-weight: 600;">' + artwork.owner_username + '</span></span>'
+                    : '') +
+                '</p>' +
+                (artwork.description ? '<p style="color: #cbd5e1; font-size: 0.95rem; margin: 0 0 1rem 0; line-height: 1.5;">' + artwork.description.substring(0, 120) + (artwork.description.length > 120 ? '...' : '') + '</p>' : '') +
+                '<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">' +
+                '<div>' +
+                '<div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.25rem;">Current Bid</div>' +
+                '<div style="color: #14b8a6; font-size: 1.5rem; font-weight: bold;">' + currentBid + '</div>' +
+                '</div>' +
+                '<div style="text-align: right;">' +
+                '<div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.25rem;">Views</div>' +
+                '<div style="color: #cbd5e1; font-size: 1.1rem; font-weight: 600;">👁️ ' + artwork.views + '</div>' +
+                '</div>' +
+                '</div>' +
+                '<button onclick="event.stopPropagation(); placeBid(\'' + artwork.id + '\')" class="btn" style="width: 100%; margin-top: 1rem;">💰 Place Bid</button>' +
+                '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    function viewArtwork(artworkId) {
+        window.location.href = '/artworks/' + artworkId + '/';
+    }
+
+    function placeBid(artworkId) {
+        // Redirect to dedicated bid page
+        window.location.href = '/artworks/' + artworkId + '/bid/';
+    }
+
+    loadMarketplace();
+</script>
+
+<style>
+    .marketplace-card {
+        background: rgba(30, 41, 59, 0.8);
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.3s, box-shadow 0.3s;
+        border: 2px solid rgba(20, 184, 166, 0.2);
+    }
+
+    .marketplace-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 48px rgba(20, 184, 166, 0.4);
+        border-color: #14b8a6;
+    }
+</style>
+{% endblock %}
